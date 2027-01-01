@@ -1,44 +1,77 @@
-// 日次リセットはユーザーのローカル日付基準で行う。
+// 日付の扱い。「1日」は朝4時に切り替わる（0時を過ぎて答えても、その夜の分として残す）。
+// 日付は端末の時刻で計算し、"YYYY-MM-DD" の文字列で持つ。
 
-export function localDateKey(d: Date = new Date()): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+export const DAY_START_HOUR = 4;
+
+export interface ClockTime {
+  hour: number;
+  minute: number;
 }
 
-export function addDays(key: string, delta: number): string {
-  const [y, m, d] = key.split("-").map(Number);
-  const date = new Date(y, m - 1, d + delta);
-  return localDateKey(date);
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const toKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** アプリ上の「今日」。朝4時より前は前日として扱う。 */
+export function logicalDate(now: Date): string {
+  const d = new Date(now);
+  if (d.getHours() < DAY_START_HOUR) d.setDate(d.getDate() - 1);
+  return toKey(d);
 }
 
-export function diffDays(a: string, b: string): number {
-  const [ay, am, ad] = a.split("-").map(Number);
-  const [by, bm, bd] = b.split("-").map(Number);
-  const da = new Date(ay, am - 1, ad).getTime();
-  const dbb = new Date(by, bm - 1, bd).getTime();
-  return Math.round((da - dbb) / 86_400_000);
+function parseKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
 }
 
-// ISO 週番号キー（yyyy-Www）
-export function weekKey(d: Date = new Date()): string {
-  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  const dayNum = date.getUTCDay() || 7;
-  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
-  const week = Math.ceil(((date.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
-  return `${date.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+export function addDays(key: string, days: number): string {
+  const d = parseKey(key);
+  d.setDate(d.getDate() + days);
+  return toKey(d);
 }
 
-// 継続日数（登録日から数えて Day N）
-export function dayCountSince(createdAt: number): number {
-  const start = localDateKey(new Date(createdAt));
-  return diffDays(localDateKey(), start) + 1;
+/** 0 = 日曜 … 6 = 土曜 */
+export function weekdayOf(key: string): number {
+  return parseKey(key).getDay();
 }
 
-export function woopStageForDay(day: number): "wo" | "woo" | "woop" {
-  if (day <= 7) return "wo";
-  if (day <= 30) return "woo";
-  return "woop";
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseKey(to).getTime() - parseKey(from).getTime()) / 86_400_000);
+}
+
+/** 日曜は休む日。 */
+export const isRestDay = (key: string) => weekdayOf(key) === 0;
+
+/** その夜に決めた「最初の15分」をやる日。土曜の夜に決めた分は、日曜を休んで月曜にやる。 */
+export function nextActiveDay(key: string): string {
+  const next = addDays(key, 1);
+  return isRestDay(next) ? addDays(next, 1) : next;
+}
+
+/** その日付の、指定した時刻。朝4時より前の時刻は、暦の上では翌日になる。 */
+export function dateAt(key: string, time: ClockTime): Date {
+  const d = parseKey(key);
+  if (time.hour < DAY_START_HOUR) d.setDate(d.getDate() + 1);
+  d.setHours(time.hour, time.minute, 0, 0);
+  return d;
+}
+
+export const WEEKDAY_LABELS = ['日', '月', '火', '水', '木', '金', '土'] as const;
+
+export function formatDate(key: string): string {
+  const d = parseKey(key);
+  return `${d.getMonth() + 1}月${d.getDate()}日（${WEEKDAY_LABELS[d.getDay()]}）`;
+}
+
+export const formatTime = (t: ClockTime) => `${t.hour}:${pad(t.minute)}`;
+
+export function shiftTime(t: ClockTime, minutes: number): ClockTime {
+  const total = (t.hour * 60 + t.minute + minutes + 1440) % 1440;
+  return { hour: Math.floor(total / 60), minute: total % 60 };
+}
+
+/** ビジョンで思い描く時期の初期値。11〜12か月ほど先の12月にそろえる。 */
+export function defaultTargetLabel(now: Date): string {
+  const year = now.getMonth() < 6 ? now.getFullYear() : now.getFullYear() + 1;
+  return `${year}年12月`;
 }

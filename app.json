@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "理想の自分",
+    "slug": "goal-app",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "goalapp",
+    "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.kmytomoki.goalapp"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#10182E",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.kmytomoki.goalapp"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7a40aa62-d4a9-42c9-867d-c5efc916eb75"
+      }
+    },
+    "owner": "ic221210",
+    "updates": {
+      "url": "https://u.expo.dev/7a40aa62-d4a9-42c9-867d-c5efc916eb75"
+    }
+  }
+}
