@@ -20,6 +20,7 @@ src/ui/, src/app/     部品と画面
 
 - `src/lib` のうち端末に依存しないファイルは、Nodeでそのままテストする（`npm test`）。そのため import に `.ts` を付ける。
 - `app.json` の `owner`・`slug`・`projectId`・`runtimeVersion` は変えない。変えると記録が見えなくなるか、Expo Goで開けなくなる。
+- `vercel.json` は、このブランチでVercelの試し版を作らせないためのもの。`main` はVercelで旧Web版を公開しているので、取り込む前に本番をどうするか決める。
 - 通知は、データが変わるたびに4週間分を全部入れ直す。個別に足したり消したりしない。
 - データの形を変えるときは `version` を上げ、`parseData` で古い形も読めるようにする。読めないと利用者の記録が開けなくなる。
 
